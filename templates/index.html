@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="基于大数据的太阳能热水器健康度评估与故障诊断平台，提供设备健康评估、故障诊断、可视化报告等核心功能">
+    <title>太阳能热水器健康度评估与故障诊断平台</title>
+    <link rel="stylesheet" href="/static/css/main.css?v=1.1">
+    <script src="https://cdn.bootcdn.net/ajax/libs/vue/2.7.14/vue.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+</head>
+
+<body>
+    <div id="app">
+        <!-- 登录页 -->
+        <div class="login-wrap" v-if="!loggedIn">
+            <div class="login-bg-decor"></div>
+            <div class="login-card">
+                <div class="login-logo">
+                    <svg viewBox="0 0 64 64" width="56" height="56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="32" cy="32" r="14" fill="#f57c00" opacity="0.9" />
+                        <line x1="32" y1="4" x2="32" y2="12" stroke="#f57c00" stroke-width="3" stroke-linecap="round" />
+                        <line x1="32" y1="52" x2="32" y2="60" stroke="#f57c00" stroke-width="3"
+                            stroke-linecap="round" />
+                        <line x1="4" y1="32" x2="12" y2="32" stroke="#f57c00" stroke-width="3" stroke-linecap="round" />
+                        <line x1="52" y1="32" x2="60" y2="32" stroke="#f57c00" stroke-width="3"
+                            stroke-linecap="round" />
+                        <line x1="10.06" y1="10.06" x2="15.76" y2="15.76" stroke="#f57c00" stroke-width="3"
+                            stroke-linecap="round" />
+                        <line x1="48.24" y1="48.24" x2="53.94" y2="53.94" stroke="#f57c00" stroke-width="3"
+                            stroke-linecap="round" />
+                        <line x1="53.94" y1="10.06" x2="48.24" y2="15.76" stroke="#f57c00" stroke-width="3"
+                            stroke-linecap="round" />
+                        <line x1="15.76" y1="48.24" x2="10.06" y2="53.94" stroke="#f57c00" stroke-width="3"
+                            stroke-linecap="round" />
+                    </svg>
+                </div>
+                <h1 class="login-title">太阳能热水器健康度评估与故障诊断平台</h1>
+                <p class="login-subtitle">基于大数据分析 · 智能运维管理</p>
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" v-model="loginForm.username" placeholder="请输入用户名" @keyup.enter="doLogin"
+                        id="inp-username" autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" v-model="loginForm.password" placeholder="请输入密码" @keyup.enter="doLogin"
+                        id="inp-password" autocomplete="current-password">
+                </div>
+                <div class="login-err" v-if="loginError">{{ loginError }}</div>
+                <button class="btn-login" @click="doLogin" id="btn-login" :disabled="loginLoading">
+                    {{ loginLoading ? '登录中...' : '登 录' }}
+                </button>
+            </div>
+        </div>
+
+        <!-- 主界面 -->
+        <div class="main-layout" v-if="loggedIn">
+            <!-- 侧边栏 -->
+            <aside class="sidebar" :class="{collapsed: sidebarCollapsed}">
+                <div class="sidebar-header">
+                    <div class="sidebar-logo">
+                        <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+                            <circle cx="16" cy="16" r="7" fill="#f57c00" />
+                            <line x1="16" y1="2" x2="16" y2="6" stroke="#f57c00" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="16" y1="26" x2="16" y2="30" stroke="#f57c00" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="2" y1="16" x2="6" y2="16" stroke="#f57c00" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="26" y1="16" x2="30" y2="16" stroke="#f57c00" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="5.03" y1="5.03" x2="7.88" y2="7.88" stroke="#f57c00" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="24.12" y1="24.12" x2="26.97" y2="26.97" stroke="#f57c00" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="26.97" y1="5.03" x2="24.12" y2="7.88" stroke="#f57c00" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="7.88" y1="24.12" x2="5.03" y2="26.97" stroke="#f57c00" stroke-width="2"
+                                stroke-linecap="round" />
+                        </svg>
+                        <span class="sidebar-title" v-if="!sidebarCollapsed">基于大数据的太阳能热水器健康度评估与故障诊断平台</span>
+                    </div>
+                </div>
+                <nav class="sidebar-nav">
+                    <a class="nav-item" :class="{active: currentPage==='dashboard'}" @click="goto('dashboard')"
+                        id="nav-dashboard">
+                        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="1.6">
+                            <rect x="2" y="2" width="7" height="7" rx="1.5" />
+                            <rect x="11" y="2" width="7" height="7" rx="1.5" />
+                            <rect x="2" y="11" width="7" height="7" rx="1.5" />
+                            <rect x="11" y="11" width="7" height="7" rx="1.5" />
+                        </svg>
+                        <span v-if="!sidebarCollapsed">系统概览</span>
+                    </a>
+                    <a class="nav-item" :class="{active: currentPage==='devices'}" @click="goto('devices')"
+                        id="nav-devices">
+                        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="1.6">
+                            <rect x="2" y="5" width="16" height="12" rx="1.5" />
+                            <path d="M7 5V3.5C7 3 7.5 2 8.5 2h3C12.5 2 13 3 13 3.5V5" />
+                            <line x1="10" y1="9" x2="10" y2="13" />
+                            <line x1="8" y1="11" x2="12" y2="11" />
+                        </svg>
+                        <span v-if="!sidebarCollapsed">设备管理</span>
+                    </a>
+                    <a class="nav-item" :class="{active: currentPage==='upload'}" @click="goto('upload')"
+                        id="nav-upload">
+                        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="1.6">
+                            <path d="M10 13V4M7 7l3-3 3 3" />
+                            <path d="M3 14v2a1 1 0 001 1h12a1 1 0 001-1v-2" />
+                        </svg>
+                        <span v-if="!sidebarCollapsed">数据上传</span>
+                    </a>
+                    <a class="nav-item" :class="{active: currentPage==='assessment'}" @click="goto('assessment')"
+                        id="nav-assessment">
+                        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="1.6">
+                            <circle cx="10" cy="10" r="7" />
+                            <path d="M10 6v4l3 2" />
+                        </svg>
+                        <span v-if="!sidebarCollapsed">健康评估</span>
+                    </a>
+                    <a class="nav-item" :class="{active: currentPage==='diagnosis'}" @click="goto('diagnosis')"
+                        id="nav-diagnosis">
+                        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="1.6">
+                            <path d="M10 2l2 5h5l-4 3 1.5 5L10 12l-4.5 3L7 10 3 7h5z" />
+                        </svg>
+                        <span v-if="!sidebarCollapsed">故障诊断</span>
+                    </a>
+                    <a class="nav-item" :class="{active: currentPage==='report'}" @click="goto('report')"
+                        id="nav-report">
+                        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="1.6">
+                            <rect x="3" y="2" width="14" height="16" rx="1.5" />
+                            <line x1="7" y1="7" x2="13" y2="7" />
+                            <line x1="7" y1="10" x2="13" y2="10" />
+                            <line x1="7" y1="13" x2="10" y2="13" />
+                        </svg>
+                        <span v-if="!sidebarCollapsed">报告导出</span>
+                    </a>
+                    <a class="nav-item" :class="{active: currentPage==='rules'}" @click="goto('rules')" id="nav-rules"
+                        v-if="user.role==='admin'">
+                        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="1.6">
+                            <circle cx="10" cy="10" r="3" />
+                            <path
+                                d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42" />
+                        </svg>
+                        <span v-if="!sidebarCollapsed">规则配置</span>
+                    </a>
+                    <a class="nav-item" :class="{active: currentPage==='users'}" @click="goto('users')" id="nav-users"
+                        v-if="user.role==='admin'">
+                        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="1.6">
+                            <circle cx="8" cy="6" r="3" />
+                            <path d="M2 17c0-3 2.7-5 6-5s6 2 6 5" />
+                            <path d="M14 8l2 2 3-3" />
+                        </svg>
+                        <span v-if="!sidebarCollapsed">用户管理</span>
+                    </a>
+                </nav>
+                <div class="sidebar-footer" v-if="!sidebarCollapsed">
+                    <div class="user-info-bar">
+                        <div class="user-avatar">{{ user.real_name ? user.real_name[0] : 'U' }}</div>
+                        <div>
+                            <div class="user-name">{{ user.real_name }}</div>
+                            <div class="user-role-tag">{{ user.role === 'admin' ? '管理员' : '运维人员' }}</div>
+                        </div>
+                    </div>
+                    <button class="btn-logout" @click="doLogout" id="btn-logout">退出登录</button>
+                </div>
+            </aside>
+
+            <!-- 主内容区 -->
+            <main class="main-content">
+                <header class="topbar">
+                    <button class="btn-toggle-sidebar" @click="sidebarCollapsed=!sidebarCollapsed"
+                        id="btn-toggle-sidebar">
+                        <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="3" y1="6" x2="17" y2="6" />
+                            <line x1="3" y1="10" x2="17" y2="10" />
+                            <line x1="3" y1="14" x2="17" y2="14" />
+                        </svg>
+                    </button>
+                    <div class="topbar-title">{{ pageTitle }}</div>
+                    <div class="topbar-right">
+                        <span class="topbar-time">{{ currentTime }}</span>
+                    </div>
+                </header>
+
+                <div class="page-body">
+                    <!-- 系统概览 -->
+                    <div v-if="currentPage==='dashboard'">
+                        <div class="stat-cards">
+                            <div class="stat-card" v-for="card in statCards" :key="card.label">
+                                <div class="stat-icon" :style="{background: card.color}">
+                                    <svg viewBox="0 0 20 20" width="20" height="20" fill="white"
+                                        v-html="card.icon"></svg>
+                                </div>
+                                <div class="stat-body">
+                                    <div class="stat-value">{{ card.value }}</div>
+                                    <div class="stat-label">{{ card.label }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chart-grid">
+                            <div class="chart-card wide">
+                                <div class="chart-card-header">
+                                    <span>近期水温趋势</span>
+                                    <div class="chart-filter">
+                                        <select v-model="trendDays" @change="loadTempTrend" id="sel-trend-days">
+                                            <option value="7">近7天</option>
+                                            <option value="14">近14天</option>
+                                            <option value="30">近30天</option>
+                                        </select>
+                                        <select v-model="trendDevice" @change="loadTempTrend" id="sel-trend-device">
+                                            <option value="">全部设备</option>
+                                            <option v-for="d in allDevices" :key="d.id" :value="d.id">{{ d.device_name
+                                                }}</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="chart-temp" class="chart-area"></div>
+                            </div>
+
+                            <div class="chart-card">
+                                <div class="chart-card-header"><span>故障类型分布</span></div>
+                                <div id="chart-fault" class="chart-area"></div>
+                            </div>
+
+                            <div class="chart-card">
+                                <div class="chart-card-header"><span>设备状态分布</span></div>
+                                <div id="chart-status" class="chart-area"></div>
+                            </div>
+                        </div>
+
+                        <div class="table-card">
+                            <div class="table-card-header">
+                                <span>最新故障告警</span>
+                                <button class="btn-sm" @click="goto('diagnosis')" id="btn-view-all-faults">查看全部</button>
+                            </div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>设备编号</th>
+                                        <th>设备名称</th>
+                                        <th>故障类型</th>
+                                        <th>触发日期</th>
+                                        <th>处理状态</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-if="recentFaults.length===0">
+                                        <td colspan="5" style="text-align:center;color:#aaa;padding:24px">暂无故障记录</td>
+                                    </tr>
+                                    <tr v-for="f in recentFaults" :key="f.id">
+                                        <td>{{ f.device_code }}</td>
+                                        <td>{{ f.device_name }}</td>
+                                        <td><span class="tag tag-fault">{{ f.fault_type }}</span></td>
+                                        <td>{{ f.trigger_date }}</td>
+                                        <td><span :class="statusClass(f.status)">{{ f.status }}</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 设备管理 -->
+                    <div v-if="currentPage==='devices'">
+                        <div class="toolbar">
+                            <div class="toolbar-left">
+                                <input type="text" v-model="deviceSearch.keyword" placeholder="搜索设备编号/名称/地址"
+                                    @keyup.enter="loadDevices" id="inp-device-search" style="width:220px">
+                                <select v-model="deviceSearch.status" @change="loadDevices" id="sel-device-status">
+                                    <option value="">全部状态</option>
+                                    <option value="在线">在线</option>
+                                    <option value="离线">离线</option>
+                                    <option value="维修中">维修中</option>
+                                </select>
+                                <button class="btn-primary" @click="loadDevices" id="btn-search-device">搜索</button>
+                            </div>
+                            <button class="btn-primary" @click="openDeviceModal(null)" id="btn-add-device"
+                                v-if="user.role==='admin'">
+                                + 新增设备
+                            </button>
+                        </div>
+                        <div class="table-card">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>设备编号</th>
+                                        <th>设备名称</th>
+                                        <th>安装地址</th>
+                                        <th>型号规格</th>
+                                        <th>安装日期</th>
+                                        <th>当前状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-if="devices.list.length===0">
+                                        <td colspan="7" style="text-align:center;color:#aaa;padding:24px">暂无数据</td>
+                                    </tr>
+                                    <tr v-for="d in devices.list" :key="d.id">
+                                        <td><strong>{{ d.device_code }}</strong></td>
+                                        <td>{{ d.device_name }}</td>
+                                        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                                            :title="d.address">{{ d.address }}</td>
+                                        <td>{{ d.model }}</td>
+                                        <td>{{ d.install_date }}</td>
+                                        <td><span :class="deviceStatusClass(d.status)">{{ d.status }}</span></td>
+                                        <td>
+                                            <button class="btn-link" @click="viewDeviceDetail(d)"
+                                                :id="'btn-view-'+d.id">详情</button>
+                                            <button class="btn-link" @click="openDeviceModal(d)" :id="'btn-edit-'+d.id"
+                                                v-if="user.role==='admin'">编辑</button>
+                                            <button class="btn-link danger" @click="deleteDevice(d)"
+                                                :id="'btn-del-'+d.id" v-if="user.role==='admin'">删除</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="pagination">
+                                <button class="btn-page" :disabled="deviceSearch.page<=1"
+                                    @click="changePage('device',-1)" id="btn-device-prev">上一页</button>
+                                <span>第 {{ deviceSearch.page }} 页 / 共 {{ Math.ceil(devices.total/deviceSearch.page_size)
+                                    || 1 }} 页（{{ devices.total }} 条）</span>
+                                <button class="btn-page"
+                                    :disabled="deviceSearch.page>=Math.ceil(devices.total/deviceSearch.page_size)"
+                                    @click="changePage('device',1)" id="btn-device-next">下一页</button>
+                            </div>
+                        </div>
+
+                        <!-- 设备详情弹窗 -->
+                        <div class="modal-overlay" v-if="deviceDetail.show" @click.self="deviceDetail.show=false">
+                            <div class="modal-box large">
+                                <div class="modal-header">
+                                    <h3>设备详情 — {{ deviceDetail.data.device_code }}</h3>
+                                    <button class="btn-close" @click="deviceDetail.show=false"
+                                        id="btn-close-detail">×</button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="detail-grid">
+                                        <div class="detail-row" v-for="item in deviceDetail.fields" :key="item.label">
+                                            <span class="detail-label">{{ item.label }}</span>
+                                            <span class="detail-value">{{ item.value }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="chart-card-header" style="margin-top:20px"><span>水温趋势（近30天）</span></div>
+                                    <div id="chart-detail-temp" class="chart-area" style="height:200px"></div>
+                                    <div class="chart-card-header" style="margin-top:12px"><span>历史健康评分</span></div>
+                                    <div id="chart-detail-score" class="chart-area" style="height:180px"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 新增/编辑设备弹窗 -->
+                        <div class="modal-overlay" v-if="deviceModal.show" @click.self="deviceModal.show=false">
+                            <div class="modal-box">
+                                <div class="modal-header">
+                                    <h3>{{ deviceModal.isEdit ? '编辑设备' : '新增设备' }}</h3>
+                                    <button class="btn-close" @click="deviceModal.show=false"
+                                        id="btn-close-device-modal">×</button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="form-grid">
+                                        <div class="form-group" v-if="!deviceModal.isEdit">
+                                            <label>设备编号 <span class="required">*</span></label>
+                                            <input type="text" v-model="deviceModal.form.device_code"
+                                                id="inp-device-code" placeholder="如 SWH-000009">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>设备名称 <span class="required">*</span></label>
+                                            <input type="text" v-model="deviceModal.form.device_name"
+                                                id="inp-device-name">
+                                        </div>
+                                        <div class="form-group full">
+                                            <label>安装地址 <span class="required">*</span></label>
+                                            <input type="text" v-model="deviceModal.form.address" id="inp-device-addr">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>安装日期 <span class="required">*</span></label>
+                                            <input type="date" v-model="deviceModal.form.install_date"
+                                                id="inp-device-date">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>型号规格 <span class="required">*</span></label>
+                                            <input type="text" v-model="deviceModal.form.model" id="inp-device-model">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>集热面积(m²)</label>
+                                            <input type="number" v-model.number="deviceModal.form.collector_area"
+                                                id="inp-collector-area" step="0.1">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>额定功率(W)</label>
+                                            <input type="number" v-model.number="deviceModal.form.rated_power"
+                                                id="inp-rated-power">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>水箱容量(L)</label>
+                                            <input type="number" v-model.number="deviceModal.form.tank_capacity"
+                                                id="inp-tank-capacity">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>当前状态</label>
+                                            <select v-model="deviceModal.form.status" id="sel-device-modal-status">
+                                                <option value="在线">在线</option>
+                                                <option value="离线">离线</option>
+                                                <option value="维修中">维修中</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button class="btn-default" @click="deviceModal.show=false"
+                                        id="btn-cancel-device">取消</button>
+                                    <button class="btn-primary" @click="saveDevice" id="btn-save-device">保存</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 数据上传 -->
+                    <div v-if="currentPage==='upload'">
+                        <div class="upload-section">
+                            <div class="upload-zone" id="upload-zone" @dragover.prevent @drop.prevent="handleFileDrop"
+                                @click="$refs.fileInput.click()">
+                                <svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="#1a2f5e"
+                                    stroke-width="2">
+                                    <path d="M24 32V16M18 22l6-6 6 6" />
+                                    <rect x="6" y="8" width="36" height="32" rx="3" />
+                                </svg>
+                                <p>点击选择或拖拽文件到此处</p>
+                                <p class="upload-hint">支持 CSV / JSON 格式，字段：collect_time, device_id, water_temp,
+                                    env_temp, solar_irradiance, work_status, daily_runtime, daily_energy</p>
+                                <input type="file" ref="fileInput" accept=".csv,.json" style="display:none"
+                                    @change="handleFileSelect" id="inp-file">
+                            </div>
+
+                            <div class="upload-actions" v-if="uploadFile">
+                                <span class="file-name-tag">
+                                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+                                        stroke-width="1.5">
+                                        <rect x="2" y="1" width="12" height="14" rx="1.5" />
+                                        <line x1="5" y1="5" x2="11" y2="5" />
+                                        <line x1="5" y1="8" x2="11" y2="8" />
+                                        <line x1="5" y1="11" x2="8" y2="11" />
+                                    </svg>
+                                    {{ uploadFile.name }}
+                                </span>
+                                <button class="btn-primary" @click="previewFile" id="btn-preview-file"
+                                    :disabled="uploadLoading">
+                                    {{ uploadLoading ? '解析中...' : '预览解析' }}
+                                </button>
+                                <button class="btn-default" @click="clearUpload" id="btn-clear-upload">清除</button>
+                            </div>
+
+                            <div class="preview-result" v-if="uploadPreview">
+                                <div class="preview-stats">
+                                    <span class="preview-stat ok">有效数据：{{ uploadPreview.valid }} 条</span>
+                                    <span class="preview-stat err" v-if="uploadPreview.error_count">格式错误：{{
+                                        uploadPreview.error_count }} 条</span>
+                                </div>
+                                <div class="error-list" v-if="uploadPreview.errors && uploadPreview.errors.length">
+                                    <p style="color:#e53935;font-weight:600">格式错误明细（最多显示20条）：</p>
+                                    <p v-for="e in uploadPreview.errors" :key="e.row"
+                                        style="color:#e53935;font-size:13px">
+                                        第 {{ e.row }} 行：{{ e.msg }}
+                                    </p>
+                                </div>
+                                <table class="data-table" v-if="uploadPreview.preview && uploadPreview.preview.length">
+                                    <thead>
+                                        <tr>
+                                            <th>设备ID</th>
+                                            <th>采集时间</th>
+                                            <th>水温(℃)</th>
+                                            <th>环境温度</th>
+                                            <th>日照强度</th>
+                                            <th>工作状态</th>
+                                            <th>运行时长</th>
+                                            <th>能耗</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="(r,i) in uploadPreview.preview" :key="i">
+                                            <td>{{ r.device_id }}</td>
+                                            <td>{{ r.collect_time }}</td>
+                                            <td>{{ r.water_temp }}</td>
+                                            <td>{{ r.env_temp }}</td>
+                                            <td>{{ r.solar_irradiance }}</td>
+                                            <td>{{ r.work_status===1?'正常':'异常' }}</td>
+                                            <td>{{ r.daily_runtime }}h</td>
+                                            <td>{{ r.daily_energy }}kWh</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div style="margin-top:12px">
+                                    <button class="btn-primary" @click="submitUpload" id="btn-submit-upload"
+                                        :disabled="uploadPreview.valid===0 || uploadSubmitting">
+                                        {{ uploadSubmitting ? '导入中...' : '确认导入' }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-card" style="margin-top:24px">
+                            <div class="table-card-header">
+                                <span>历史采集数据</span>
+                                <div style="display:flex;gap:8px;align-items:center">
+                                    <select v-model="dataQuery.device_id" @change="loadDataRecords"
+                                        id="sel-data-device">
+                                        <option value="">全部设备</option>
+                                        <option v-for="d in allDevices" :key="d.id" :value="d.id">{{ d.device_name }}
+                                        </option>
+                                    </select>
+                                    <input type="date" v-model="dataQuery.start_date" @change="loadDataRecords"
+                                        id="inp-data-start">
+                                    <span>至</span>
+                                    <input type="date" v-model="dataQuery.end_date" @change="loadDataRecords"
+                                        id="inp-data-end">
+                                </div>
+                            </div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>设备编号</th>
+                                        <th>采集时间</th>
+                                        <th>水温(℃)</th>
+                                        <th>环境温度(℃)</th>
+                                        <th>日照强度(W/m²)</th>
+                                        <th>工作状态</th>
+                                        <th>运行时长(h)</th>
+                                        <th>能耗(kWh)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-if="dataRecords.list.length===0">
+                                        <td colspan="8" style="text-align:center;color:#aaa;padding:24px">暂无数据</td>
+                                    </tr>
+                                    <tr v-for="r in dataRecords.list" :key="r.id">
+                                        <td>{{ r.device_code }}</td>
+                                        <td>{{ r.collect_time }}</td>
+                                        <td>{{ r.water_temp }}</td>
+                                        <td>{{ r.env_temp }}</td>
+                                        <td>{{ r.solar_irradiance }}</td>
+                                        <td><span :class="r.work_status===1?'tag tag-ok':'tag tag-err'">{{
+                                                r.work_status===1?'正常':'异常' }}</span></td>
+                                        <td>{{ r.daily_runtime }}</td>
+                                        <td>{{ r.daily_energy }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="pagination">
+                                <button class="btn-page" :disabled="dataQuery.page<=1" @click="changePage('data',-1)"
+                                    id="btn-data-prev">上一页</button>
+                                <span>第 {{ dataQuery.page }} 页（{{ dataRecords.total }} 条）</span>
+                                <button class="btn-page"
+                                    :disabled="dataQuery.page*dataQuery.page_size>=dataRecords.total"
+                                    @click="changePage('data',1)" id="btn-data-next">下一页</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 健康评估 -->
+                    <div v-if="currentPage==='assessment'">
+                        <div class="assess-panel">
+                            <div class="assess-form">
+                                <h3 class="section-title">执行健康评估</h3>
+                                <div class="form-inline">
+                                    <div class="form-group">
+                                        <label>选择设备</label>
+                                        <select v-model="assessForm.device_id" id="sel-assess-device">
+                                            <option value="">请选择设备</option>
+                                            <option v-for="d in allDevices" :key="d.id" :value="d.id">{{ d.device_code
+                                                }} - {{ d.device_name }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>分析周期</label>
+                                        <select v-model="assessForm.days" id="sel-assess-days">
+                                            <option value="7">近7天</option>
+                                            <option value="14">近14天</option>
+                                            <option value="30">近30天</option>
+                                            <option value="60">近60天</option>
+                                        </select>
+                                    </div>
+                                    <button class="btn-primary" @click="runAssessment" id="btn-run-assess"
+                                        :disabled="assessLoading">
+                                        {{ assessLoading ? '评估中...' : '开始评估' }}
+                                    </button>
+                                    <button class="btn-warning" @click="batchAssessment" id="btn-batch-assess"
+                                        v-if="user.role==='admin'" :disabled="assessLoading">批量评估所有设备</button>
+                                </div>
+
+                                <div class="assess-result" v-if="assessResult">
+                                    <div class="score-display" :class="scoreLevelClass(assessResult.score)">
+                                        <div class="score-number">{{ assessResult.score !== null ? assessResult.score :
+                                            '—' }}</div>
+                                        <div class="score-label">健康分</div>
+                                        <div class="score-level">{{ assessResult.level }}</div>
+                                    </div>
+                                    <div class="dimension-bars">
+                                        <div class="dim-bar-item" v-for="(val, key) in assessResult.dimensions"
+                                            :key="key">
+                                            <div class="dim-bar-label">{{ dimLabels[key] }}</div>
+                                            <div class="dim-bar-track">
+                                                <div class="dim-bar-fill"
+                                                    :style="{width: val+'%', background: val>=70?'#43a047':val>=50?'#f57c00':'#e53935'}">
+                                                </div>
+                                            </div>
+                                            <div class="dim-bar-value">{{ val }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 权重配置 -->
+                            <div class="weight-panel" v-if="user.role==='admin'">
+                                <h3 class="section-title">评估权重配置</h3>
+                                <div class="weight-form">
+                                    <div class="weight-item" v-for="(val, key) in weightForm" :key="key">
+                                        <label>{{ dimLabels[key] }}</label>
+                                        <input type="number" v-model.number="weightForm[key]" min="0" max="100"
+                                            :id="'inp-w-'+key">
+                                        <span>%</span>
+                                    </div>
+                                    <div class="weight-total" :class="{err: weightTotal!==100}">
+                                        合计：{{ weightTotal }}%{{ weightTotal!==100 ? '（应为100%）' : '' }}
+                                    </div>
+                                    <button class="btn-primary" @click="saveWeights" id="btn-save-weights"
+                                        :disabled="weightTotal!==100">保存权重</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-card" style="margin-top:20px">
+                            <div class="table-card-header">
+                                <span>历史评估记录</span>
+                                <select v-model="assessQuery.device_id" @change="loadAssessHistory"
+                                    id="sel-assess-hist-device" style="width:180px">
+                                    <option value="">全部设备</option>
+                                    <option v-for="d in allDevices" :key="d.id" :value="d.id">{{ d.device_name }}
+                                    </option>
+                                </select>
+                            </div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>设备编号</th>
+                                        <th>设备名称</th>
+                                        <th>评估时间</th>
+                                        <th>健康分</th>
+                                        <th>评级</th>
+                                        <th>评估人员</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-if="assessHistory.list.length===0">
+                                        <td colspan="6" style="text-align:center;color:#aaa;padding:24px">暂无记录</td>
+                                    </tr>
+                                    <tr v-for="a in assessHistory.list" :key="a.id">
+                                        <td>{{ a.device_code }}</td>
+                                        <td>{{ a.device_name }}</td>
+                                        <td>{{ a.assess_date }}</td>
+                                        <td><strong :class="scoreClass(a.score)">{{ a.score }}</strong></td>
+                                        <td><span :class="levelTagClass(a.level)">{{ a.level }}</span></td>
+                                        <td>{{ a.operator }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="pagination">
+                                <button class="btn-page" :disabled="assessQuery.page<=1"
+                                    @click="changePage('assess',-1)" id="btn-assess-prev">上一页</button>
+                                <span>第 {{ assessQuery.page }} 页（{{ assessHistory.total }} 条）</span>
+                                <button class="btn-page"
+                                    :disabled="assessQuery.page*assessQuery.page_size>=assessHistory.total"
+                                    @click="changePage('assess',1)" id="btn-assess-next">下一页</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 故障诊断 -->
+                    <div v-if="currentPage==='diagnosis'">
+                        <div class="assess-form" style="margin-bottom:20px">
+                            <h3 class="section-title">执行故障诊断</h3>
+                            <div class="form-inline">
+                                <div class="form-group">
+                                    <label>选择设备</label>
+                                    <select v-model="diagForm.device_id" id="sel-diag-device">
+                                        <option value="">请选择设备</option>
+                                        <option v-for="d in allDevices" :key="d.id" :value="d.id">{{ d.device_code }} -
+                                            {{ d.device_name }}</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>分析周期</label>
+                                    <select v-model="diagForm.days" id="sel-diag-days">
+                                        <option value="7">近7天</option>
+                                        <option value="14">近14天</option>
+                                        <option value="30">近30天</option>
+                                    </select>
+                                </div>
+                                <button class="btn-primary" @click="runDiagnosis" id="btn-run-diag"
+                                    :disabled="diagLoading">
+                                    {{ diagLoading ? '诊断中...' : '开始诊断' }}
+                                </button>
+                                <button class="btn-warning" @click="batchDiagnosis" id="btn-batch-diag"
+                                    v-if="user.role==='admin'" :disabled="diagLoading">批量诊断所有设备</button>
+                            </div>
+
+                            <div class="diag-result" v-if="diagResult">
+                                <div class="diag-summary" :class="diagResult.total_triggered===0?'ok':'warn'">
+                                    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <circle cx="10" cy="10" r="8" />
+                                        <path d="M10 6v4M10 14h.01" />
+                                    </svg>
+                                    {{ diagResult.total_triggered===0 ?
+                                    '未检测到异常，设备运行正常' :
+                                    `检测到 ${diagResult.total_triggered} 个疑似故障（其中新增 ${diagResult.new_faults} 个）` }}
+                                </div>
+                                <div class="fault-items" v-if="diagResult.faults && diagResult.faults.length">
+                                    <div class="fault-item" v-for="f in diagResult.faults"
+                                        :key="f.rule_code+f.trigger_date">
+                                        <div class="fault-item-header">
+                                            <span class="fault-code">{{ f.rule_code }}</span>
+                                            <strong>{{ f.rule_name }}</strong>
+                                            <span class="tag tag-fault">{{ f.fault_type }}</span>
+                                            <span class="fault-date">{{ f.trigger_date }}</span>
+                                        </div>
+                                        <p class="fault-suggestion">建议措施：{{ f.suggestion }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-card">
+                            <div class="table-card-header">
+                                <span>故障记录管理</span>
+                                <div style="display:flex;gap:8px;align-items:center">
+                                    <select v-model="faultQuery.device_id" @change="loadFaultRecords"
+                                        id="sel-fault-device" style="width:160px">
+                                        <option value="">全部设备</option>
+                                        <option v-for="d in allDevices" :key="d.id" :value="d.id">{{ d.device_name }}
+                                        </option>
+                                    </select>
+                                    <select v-model="faultQuery.status" @change="loadFaultRecords"
+                                        id="sel-fault-status">
+                                        <option value="">全部状态</option>
+                                        <option value="待处理">待处理</option>
+                                        <option value="处理中">处理中</option>
+                                        <option value="已处理">已处理</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>设备编号</th>
+                                        <th>设备名称</th>
+                                        <th>规则</th>
+                                        <th>故障类型</th>
+                                        <th>触发日期</th>
+                                        <th>状态</th>
+                                        <th>处理备注</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-if="faultRecords.list.length===0">
+                                        <td colspan="8" style="text-align:center;color:#aaa;padding:24px">暂无记录</td>
+                                    </tr>
+                                    <tr v-for="f in faultRecords.list" :key="f.id">
+                                        <td>{{ f.device_code }}</td>
+                                        <td>{{ f.device_name }}</td>
+                                        <td>{{ f.rule_code }}</td>
+                                        <td><span class="tag tag-fault">{{ f.fault_type }}</span></td>
+                                        <td>{{ f.trigger_date }}</td>
+                                        <td><span :class="statusClass(f.status)">{{ f.status }}</span></td>
+                                        <td
+                                            style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                                            {{ f.remark || '—' }}</td>
+                                        <td>
+                                            <button class="btn-link" @click="openFaultUpdate(f)"
+                                                :id="'btn-upd-fault-'+f.id">处理</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="pagination">
+                                <button class="btn-page" :disabled="faultQuery.page<=1" @click="changePage('fault',-1)"
+                                    id="btn-fault-prev">上一页</button>
+                                <span>第 {{ faultQuery.page }} 页（{{ faultRecords.total }} 条）</span>
+                                <button class="btn-page"
+                                    :disabled="faultQuery.page*faultQuery.page_size>=faultRecords.total"
+                                    @click="changePage('fault',1)" id="btn-fault-next">下一页</button>
+                            </div>
+                        </div>
+
+                        <!-- 故障处理弹窗 -->
+                        <div class="modal-overlay" v-if="faultModal.show" @click.self="faultModal.show=false">
+                            <div class="modal-box">
+                                <div class="modal-header">
+                                    <h3>故障处理 — {{ faultModal.data.rule_name }}</h3>
+                                    <button class="btn-close" @click="faultModal.show=false"
+                                        id="btn-close-fault-modal">×</button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="form-group">
+                                        <label>处理状态</label>
+                                        <select v-model="faultModal.form.status" id="sel-fault-modal-status">
+                                            <option value="待处理">待处理</option>
+                                            <option value="处理中">处理中</option>
+                                            <option value="已处理">已处理</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>处理备注</label>
+                                        <textarea v-model="faultModal.form.remark" rows="3" id="inp-fault-remark"
+                                            style="width:100%;resize:vertical"></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button class="btn-default" @click="faultModal.show=false"
+                                        id="btn-cancel-fault">取消</button>
+                                    <button class="btn-primary" @click="saveFaultUpdate" id="btn-save-fault">保存</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 报告导出 -->
+                    <div v-if="currentPage==='report'">
+                        <div class="assess-form">
+                            <h3 class="section-title">评估报告导出</h3>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>选择设备 <span class="required">*</span></label>
+                                    <select v-model="reportForm.device_id" id="sel-report-device">
+                                        <option value="">请选择设备</option>
+                                        <option v-for="d in allDevices" :key="d.id" :value="d.id">{{ d.device_code }} -
+                                            {{ d.device_name }}</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>开始日期</label>
+                                    <input type="date" v-model="reportForm.start_date" id="inp-report-start">
+                                </div>
+                                <div class="form-group">
+                                    <label>结束日期</label>
+                                    <input type="date" v-model="reportForm.end_date" id="inp-report-end">
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:12px;margin-top:16px">
+                                <button class="btn-primary" @click="exportReport('excel')" id="btn-export-excel"
+                                    :disabled="!reportForm.device_id">
+                                    <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"
+                                        style="margin-right:4px;vertical-align:-2px">
+                                        <path d="M2 2h8l3 3v9H2V2zm8 0v3h3" />
+                                        <path d="M5 8l2 2 4-4" stroke="white" stroke-width="1.5" fill="none" />
+                                    </svg>
+                                    导出 Excel
+                                </button>
+                                <button class="btn-warning" @click="exportReport('pdf')" id="btn-export-pdf"
+                                    :disabled="!reportForm.device_id">
+                                    <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"
+                                        style="margin-right:4px;vertical-align:-2px">
+                                        <path d="M2 2h8l3 3v9H2V2zm8 0v3h3" />
+                                    </svg>
+                                    导出 PDF
+                                </button>
+                            </div>
+                            <div class="report-hint">
+                                <p>· Excel 报告包含：设备信息、采集数据、健康评估记录、故障记录（分 Sheet 展示）</p>
+                                <p>· PDF 报告包含：设备概况、健康评估摘要、故障诊断记录、数据统计摘要</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 规则配置 -->
+                    <div v-if="currentPage==='rules' && user.role==='admin'">
+                        <div class="table-card">
+                            <div class="table-card-header"><span>故障诊断规则库</span></div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>规则编号</th>
+                                        <th>规则名称</th>
+                                        <th>故障类型</th>
+                                        <th>触发条件说明</th>
+                                        <th>处理建议</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="r in faultRules" :key="r.id">
+                                        <td><strong>{{ r.rule_code }}</strong></td>
+                                        <td>{{ r.rule_name }}</td>
+                                        <td>{{ r.fault_type }}</td>
+                                        <td style="max-width:200px;font-size:12px;line-height:1.4">{{ r.description }}
+                                        </td>
+                                        <td style="max-width:200px;font-size:12px;line-height:1.4">{{ r.suggestion }}
+                                        </td>
+                                        <td><span :class="r.enabled?'tag tag-ok':'tag tag-err'">{{ r.enabled?'启用':'停用'
+                                                }}</span></td>
+                                        <td>
+                                            <button class="btn-link" @click="openRuleEdit(r)"
+                                                :id="'btn-edit-rule-'+r.id">编辑</button>
+                                            <button class="btn-link" :class="r.enabled?'danger':''"
+                                                @click="toggleRule(r)" :id="'btn-toggle-rule-'+r.id">
+                                                {{ r.enabled ? '停用' : '启用' }}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="modal-overlay" v-if="ruleModal.show" @click.self="ruleModal.show=false">
+                            <div class="modal-box">
+                                <div class="modal-header">
+                                    <h3>编辑规则 — {{ ruleModal.form.rule_code }}</h3>
+                                    <button class="btn-close" @click="ruleModal.show=false"
+                                        id="btn-close-rule-modal">×</button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="form-group">
+                                        <label>规则名称</label>
+                                        <input type="text" v-model="ruleModal.form.rule_name" id="inp-rule-name">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>故障类型</label>
+                                        <input type="text" v-model="ruleModal.form.fault_type" id="inp-rule-fault-type">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>触发条件描述</label>
+                                        <textarea v-model="ruleModal.form.description" rows="3" id="inp-rule-desc"
+                                            style="width:100%;resize:vertical"></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>处理建议</label>
+                                        <textarea v-model="ruleModal.form.suggestion" rows="3" id="inp-rule-suggest"
+                                            style="width:100%;resize:vertical"></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button class="btn-default" @click="ruleModal.show=false"
+                                        id="btn-cancel-rule">取消</button>
+                                    <button class="btn-primary" @click="saveRule" id="btn-save-rule">保存</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 用户管理 -->
+                    <div v-if="currentPage==='users' && user.role==='admin'">
+                        <div class="toolbar">
+                            <div></div>
+                            <button class="btn-primary" @click="openUserModal(null)" id="btn-add-user">+ 新增用户</button>
+                        </div>
+                        <div class="table-card">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>用户名</th>
+                                        <th>姓名</th>
+                                        <th>角色</th>
+                                        <th>状态</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="u in userList" :key="u.id">
+                                        <td>{{ u.username }}</td>
+                                        <td>{{ u.real_name }}</td>
+                                        <td><span :class="u.role==='admin'?'tag tag-admin':'tag tag-op'">{{
+                                                u.role==='admin'?'管理员':'运维人员' }}</span></td>
+                                        <td><span :class="u.status?'tag tag-ok':'tag tag-err'">{{ u.status?'正常':'禁用'
+                                                }}</span></td>
+                                        <td>{{ u.created_at }}</td>
+                                        <td>
+                                            <button class="btn-link" @click="openUserModal(u)"
+                                                :id="'btn-edit-user-'+u.id">编辑</button>
+                                            <button class="btn-link danger" @click="deleteUser(u)"
+                                                :id="'btn-del-user-'+u.id">删除</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="modal-overlay" v-if="userModal.show" @click.self="userModal.show=false">
+                            <div class="modal-box">
+                                <div class="modal-header">
+                                    <h3>{{ userModal.isEdit ? '编辑用户' : '新增用户' }}</h3>
+                                    <button class="btn-close" @click="userModal.show=false"
+                                        id="btn-close-user-modal">×</button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="form-group" v-if="!userModal.isEdit">
+                                        <label>用户名 <span class="required">*</span></label>
+                                        <input type="text" v-model="userModal.form.username" id="inp-user-username">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>姓名 <span class="required">*</span></label>
+                                        <input type="text" v-model="userModal.form.real_name" id="inp-user-realname">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>{{ userModal.isEdit ? '新密码（不填则不修改）' : '密码 *' }}</label>
+                                        <input type="password" v-model="userModal.form.password" id="inp-user-password"
+                                            autocomplete="new-password">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>角色</label>
+                                        <select v-model="userModal.form.role" id="sel-user-role">
+                                            <option value="admin">管理员</option>
+                                            <option value="operator">运维人员</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" v-if="userModal.isEdit">
+                                        <label>状态</label>
+                                        <select v-model.number="userModal.form.status" id="sel-user-status">
+                                            <option :value="1">正常</option>
+                                            <option :value="0">禁用</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button class="btn-default" @click="userModal.show=false"
+                                        id="btn-cancel-user">取消</button>
+                                    <button class="btn-primary" @click="saveUser" id="btn-save-user">保存</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- 全局提示 -->
+        <div class="toast" :class="[toast.type, {show: toast.show}]" id="global-toast">{{ toast.msg }}</div>
+    </div>
+
+    <script src="/static/js/app.js?v=1.1"></script>
+</body>
+
+</html>
